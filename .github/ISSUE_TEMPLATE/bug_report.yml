@@ -1,0 +1,57 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please search [existing issues](https://github.com/HassanAarish/two-factor-kit/issues) first.
+        **Never paste real encryption keys, authenticator secrets, backup codes or user data.**
+        Security problems (for example, a way to get a code accepted twice, or to skip the lockout) go through [SECURITY.md](https://github.com/HassanAarish/two-factor-kit/blob/main/SECURITY.md), not here.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code to reproduce
+      description: The smallest setup that shows the problem (how you create TwoFactor, the store, and the calls).
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Result or error output
+      description: The result object, or the error and stack trace.
+      render: text
+  - type: dropdown
+    id: store
+    attributes:
+      label: Store
+      options: [MemoryStore, MongoStore (mongodb driver), MongoStore (Mongoose), RedisStore (redis), RedisStore (ioredis), Custom store]
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Authenticator app
+      description: If the problem is with codes, which app generated them?
+      placeholder: "Google Authenticator 7.0 on Android"
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: two-factor-kit, Node.js, and TypeScript if relevant
+      placeholder: "two-factor-kit 0.1.0, Node 22.12, TypeScript 7.0"
+    validations:
+      required: true

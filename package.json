@@ -1,0 +1,78 @@
+{
+  "name": "two-factor-kit",
+  "version": "0.1.0",
+  "description": "Complete two-factor authentication for Node.js: authenticator app setup with QR codes, one-time codes with replay protection, hashed backup codes, lockout after wrong codes and encrypted secrets. MongoDB, Redis or your own database. No dependencies.",
+  "type": "module",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/emit-cts-types.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "test:integration": "vitest run tests/integration.test.ts",
+    "test:types": "npm run build && bash scripts/check-consumer-types.sh"
+  },
+  "keywords": [
+    "2fa",
+    "two-factor",
+    "two-factor-authentication",
+    "mfa",
+    "totp",
+    "otp",
+    "authenticator",
+    "google-authenticator",
+    "backup-codes",
+    "authentication",
+    "security",
+    "mongodb",
+    "redis",
+    "typescript"
+  ],
+  "author": "Aarish Jafri (https://aarishjafri-dev.vercel.app/)",
+  "license": "MIT",
+  "homepage": "https://github.com/HassanAarish/two-factor-kit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HassanAarish/two-factor-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HassanAarish/two-factor-kit/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "express": "^5.3.0",
+    "ioredis": "^6.1.1",
+    "mongodb": "^7.9.1",
+    "qrcode": "^1.5.4",
+    "redis": "^6.4.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

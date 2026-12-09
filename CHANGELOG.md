@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-09
+
+First release.
+
+### Added
+
+- `TwoFactor`, the complete two-factor flow with authenticator apps (RFC 6238 TOTP):
+  - `startSetup` creates a secret and an `otpauth://` link for the QR code; `confirmSetup` turns it on with the first code and returns backup codes. Unconfirmed setups expire after 15 minutes.
+  - `verify` accepts a code from the app or a backup code, at sign-in.
+  - `regenerateBackupCodes`, `disable`, `reset`, `status` and `isEnabled`.
+- Replay protection: each code is accepted once, and codes older than the last accepted one are refused.
+- Lockout: 5 wrong codes in a row lock the account for 15 minutes (`maxAttempts`, `lockoutMs`).
+- Backup codes: 10 single-use codes like `7KQ2-M9XD-4TPB`, stored only as salted SHA-256 hashes, accepted in any case and with or without dashes.
+- Secrets encrypted with AES-256-GCM and bound to their user id. `encryptionKey` accepts several keys for rotation, and secrets are re-encrypted with the newest key at the next sign-in.
+- Expected outcomes are returned as `{ ok: false, reason }`; misuse and storage problems throw `TwoFactorError` with a `code`.
+- Stores: `MongoStore` (official driver or Mongoose), `RedisStore` (`redis`, or `ioredis` through `fromIoredis()`) and `MemoryStore` (tests), plus the two-method `TwoFactorStore` interface for any other database. Every write is an atomic compare-and-set, so concurrent requests with the same code can't both succeed.
+- Low-level helpers: `generateSecret`, `generateTotp`, `verifyTotp`, `otpauthUri` and `generateEncryptionKey`.
+- No runtime dependencies. ES module build with type definitions for ES module and CommonJS projects; it can also be loaded with `require()` on Node.js 20.19+.
+
+[Unreleased]: https://github.com/HassanAarish/two-factor-kit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/HassanAarish/two-factor-kit/releases/tag/v0.1.0
