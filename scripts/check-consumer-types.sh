@@ -52,6 +52,7 @@ for mode in "commonjs:nodenext:nodenext" "module:nodenext:nodenext" "module:bund
 done
 
 npm pkg set type=commonjs >/dev/null
+node -e 'require(require("path").resolve("node_modules/two-factor-kit")); console.log("✓ main works (tools that ignore exports)")'
 node -e 'const { TwoFactor } = require("two-factor-kit"); if (typeof TwoFactor !== "function") process.exit(1); console.log("✓ require() works")'
 node --input-type=module -e 'const { TwoFactor } = await import("two-factor-kit"); if (typeof TwoFactor !== "function") process.exit(1); console.log("✓ import works")'
 exit $status

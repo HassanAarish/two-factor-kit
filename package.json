@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Complete two-factor authentication for Node.js: authenticator app setup with QR codes, one-time codes with replay protection, hashed backup codes, lockout after wrong codes and encrypted secrets. MongoDB, Redis or your own database. No dependencies.",
   "type": "module",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.cts",
   "exports": {
     ".": {
