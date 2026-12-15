@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `TwoFactor` options are checked when it's created. Before, only `maxAttempts` was: a value such as `period: 0` (every code threw a RangeError), `window: -1` (every valid code was refused, so users locked themselves out) or `digits: 0` (no code could ever match) only showed up later. Out-of-range values now throw a `TypeError` naming the option. The allowed ranges are listed in the README.
+- `otpauthUri` left dashes in the secret, while the rest of the library ignores them: a secret written as `JBSW-Y3DP-…` produced a QR code that authenticator apps reject. Dashes, spaces and padding are now left out.
+- `verifyTotp` threw `code.replace is not a function` when the code wasn't a string, e.g. a number from a JSON body, or a missing field. It now returns `null`, like any other wrong code.
+
 ## [0.1.1] - 2026-12-11
 
 ### Fixed

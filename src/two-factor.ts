@@ -14,6 +14,22 @@ import type {
 } from "./types.js";
 
 const MINUTE = 60_000;
+const ALGORITHMS: readonly TotpAlgorithm[] = ["SHA1", "SHA256", "SHA512"];
+
+/** Throws unless `value` is a whole number from `min` to `max`. */
+function checkInteger(name: string, value: number, min: number, max = Number.MAX_SAFE_INTEGER): void {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    const range = max === Number.MAX_SAFE_INTEGER ? `at least ${min}` : `from ${min} to ${max}`;
+    throw new TypeError(`two-factor-kit: ${name} must be a whole number ${range}.`);
+  }
+}
+
+/** Throws unless `value` is a finite number greater than 0 (a duration in milliseconds). */
+function checkPositive(name: string, value: number): void {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    throw new TypeError(`two-factor-kit: ${name} must be a number of milliseconds greater than 0.`);
+  }
+}
 /** Compare-and-set attempts before giving up. Each retry means another request changed the record. */
 const MAX_RETRIES = 10;
 
@@ -69,7 +85,18 @@ export class TwoFactor {
     this.#period = options.period ?? 30;
     this.#algorithm = options.algorithm ?? "SHA1";
     this.#now = options.now ?? Date.now;
-    if (!(this.#maxAttempts >= 1)) throw new TypeError("two-factor-kit: maxAttempts must be at least 1.");
+    // Checked here, because a bad value would otherwise only show up later as odd behaviour:
+    // period 0 throws on every code, window -1 refuses every code, digits 0 matches nothing.
+    checkInteger("maxAttempts", this.#maxAttempts, 1);
+    checkInteger("digits", this.#digits, 6, 10);
+    checkInteger("period", this.#period, 1);
+    checkInteger("window", this.#window, 0, 10);
+    checkInteger("backupCodeCount", this.#backupCodeCount, 0, 100);
+    checkPositive("lockoutMs", this.#lockoutMs);
+    checkPositive("setupTtlMs", this.#setupTtlMs);
+    if (!ALGORITHMS.includes(this.#algorithm)) {
+      throw new TypeError(`two-factor-kit: algorithm must be one of ${ALGORITHMS.join(", ")}.`);
+    }
   }
 
   /**

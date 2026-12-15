@@ -242,14 +242,16 @@ const postgresStore: TwoFactorStore = {
 | `issuer`          | **Required**    | Your app's name, shown in authenticator apps |
 | `encryptionKey`   | **Required**    | 32-byte key (base64 or hex) that encrypts secrets. An array rotates keys: the first encrypts, all decrypt |
 | `store`           | **Required**    | `MongoStore`, `RedisStore`, your own, or `MemoryStore` for tests |
-| `maxAttempts`     | `5`             | Wrong codes in a row before the account locks |
-| `lockoutMs`       | 15 minutes      | How long a locked account refuses every code |
-| `backupCodeCount` | `10`            | Backup codes created when turning it on, or regenerating |
-| `setupTtlMs`      | 15 minutes      | How long a started setup can be confirmed |
-| `window`          | `1`             | Periods before and after now to accept, for clocks that are a little off |
-| `digits`          | `6`             | Code length. Change only if your users' apps support it |
-| `period`          | `30`            | Seconds per code |
+| `maxAttempts`     | `5`             | Wrong codes in a row before the account locks. A whole number, at least 1 |
+| `lockoutMs`       | 15 minutes      | How long a locked account refuses every code. More than 0 |
+| `backupCodeCount` | `10`            | Backup codes created when turning it on, or regenerating. 0 to 100 |
+| `setupTtlMs`      | 15 minutes      | How long a started setup can be confirmed. More than 0 |
+| `window`          | `1`             | Periods before and after now to accept, for clocks that are a little off. 0 to 10 |
+| `digits`          | `6`             | Code length, 6 to 10. Change only if your users' apps support it |
+| `period`          | `30`            | Seconds per code. A whole number, at least 1 |
 | `algorithm`       | `"SHA1"`        | `"SHA256"` and `"SHA512"` are supported, but many authenticator apps only support SHA1 |
+
+Values outside these ranges throw a `TypeError` when `TwoFactor` is created, rather than misbehaving later (for example, `period: 0` would make every code fail).
 
 ## Results
 

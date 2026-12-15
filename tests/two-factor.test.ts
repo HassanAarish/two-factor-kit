@@ -344,6 +344,58 @@ describe("options and input checks", () => {
     expect(() => new TwoFactor({ issuer: "x", encryptionKey: key } as TwoFactorOptions)).toThrow(/store is required/);
     expect(() => new TwoFactor({ issuer: "x", encryptionKey: "short", store })).toThrow(/32 bytes/);
     expect(() => new TwoFactor({ issuer: "x", encryptionKey: key, store, maxAttempts: 0 })).toThrow(/maxAttempts/);
+  });
+
+  test("options that would break codes later are refused up front", () => {
+    const base = { issuer: "x", encryptionKey: generateEncryptionKey(), store: new MemoryStore() };
+    const refused: [keyof TwoFactorOptions, unknown][] = [
+      ["maxAttempts", 1.5],
+      ["maxAttempts", Number.NaN],
+      ["period", 0],
+      ["period", -30],
+      ["period", 7.5],
+      ["window", -1],
+      ["window", 1.5],
+      ["window", 11],
+      ["digits", 0],
+      ["digits", 5],
+      ["digits", 11],
+      ["backupCodeCount", -1],
+      ["backupCodeCount", 2.5],
+      ["backupCodeCount", 101],
+      ["lockoutMs", 0],
+      ["lockoutMs", -1],
+      ["lockoutMs", Infinity],
+      ["setupTtlMs", 0],
+      ["setupTtlMs", Number.NaN],
+      ["algorithm", "MD5"],
+    ];
+    for (const [name, value] of refused) {
+      expect(() => new TwoFactor({ ...base, [name]: value } as TwoFactorOptions), `${name}: ${String(value)}`).toThrow(
+        new RegExp(`two-factor-kit: ${name} must be`),
+      );
+    }
+  });
+
+  test("valid options outside the defaults are accepted", () => {
+    const base = { issuer: "x", encryptionKey: generateEncryptionKey(), store: new MemoryStore() };
+    for (const options of [
+      { window: 0 },
+      { window: 10 },
+      { digits: 8 },
+      { digits: 10 },
+      { period: 60 },
+      { backupCodeCount: 0 },
+      { backupCodeCount: 100 },
+      { maxAttempts: 1 },
+      { lockoutMs: 1 },
+      { algorithm: "SHA512" as const },
+    ]) {
+      expect(() => new TwoFactor({ ...base, ...options })).not.toThrow();
+    }
+  });
+
+  test("required arguments", async () => {
 
     const { twoFactor } = setup();
     await expect(twoFactor.verify("", "123456")).rejects.toThrow(/userId must be a non-empty string/);
