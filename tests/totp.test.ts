@@ -80,6 +80,13 @@ describe("verifyTotp", () => {
     expect(verifyTotp(secret, "", { now })).toBeNull();
   });
 
+  test("a code that isn't a string (e.g. a number from a JSON body, or missing) is just wrong", () => {
+    const code = generateTotp(secret, { now });
+    for (const notAString of [Number(code), undefined, null, {}, [code]]) {
+      expect(verifyTotp(secret, notAString as unknown as string, { now })).toBeNull();
+    }
+  });
+
   test("rejects a wrong code", () => {
     const code = generateTotp(secret, { now });
     const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, "0");
@@ -102,5 +109,14 @@ describe("otpauthUri", () => {
     expect(uri).toBe(
       "otpauth://totp/Library%20Hub:ali%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Library%20Hub&algorithm=SHA1&digits=6&period=30",
     );
+  });
+
+  test("leaves out dashes and padding, which the rest of the library ignores too", () => {
+    const secret = "jbsw-y3dp-ehpk-3pxp==";
+    const uri = otpauthUri({ secret, issuer: "x", accountName: "y" });
+    expect(new URL(uri).searchParams.get("secret")).toBe("JBSWY3DPEHPK3PXP");
+    // Same secret, same codes: what the app shows from the QR code is accepted.
+    const now = Date.UTC(2026, 11, 15, 9, 0, 0);
+    expect(verifyTotp(secret, generateTotp("JBSWY3DPEHPK3PXP", { now }), { now })).not.toBeNull();
   });
 });

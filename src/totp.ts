@@ -63,6 +63,8 @@ export function generateTotp(secret: string, options: TotpOptions & { now?: numb
 export function verifyTotp(secret: string, code: string, options: VerifyTotpOptions = {}): number | null {
   const digits = options.digits ?? DEFAULTS.digits;
   const window = options.window ?? 1;
+  // From a request body, the code may be a number or missing: that's a wrong code, not a crash.
+  if (typeof code !== "string") return null;
   const given = code.replace(/\s/g, "");
   if (!/^\d+$/.test(given) || given.length !== digits) return null;
 
@@ -93,7 +95,9 @@ export interface OtpauthUriOptions extends TotpOptions {
 export function otpauthUri({ secret, issuer, accountName, ...options }: OtpauthUriOptions): string {
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(accountName)}`;
   const params = new URLSearchParams({
-    secret: secret.replace(/[\s=]/g, "").toUpperCase(),
+    // Spaces, dashes and padding are ignored when a secret is read (see base32Decode), so
+    // they're left out here too: authenticator apps reject a secret that contains them.
+    secret: secret.replace(/[\s=-]/g, "").toUpperCase(),
     issuer,
     algorithm: options.algorithm ?? DEFAULTS.algorithm,
     digits: String(options.digits ?? DEFAULTS.digits),
