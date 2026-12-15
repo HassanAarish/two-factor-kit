@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Fixed
 
 - `TwoFactor` options are checked when it's created. Before, only `maxAttempts` was: a value such as `period: 0` (every code threw a RangeError), `window: -1` (every valid code was refused, so users locked themselves out) or `digits: 0` (no code could ever match) only showed up later. Out-of-range values now throw a `TypeError` naming the option. The allowed ranges are listed in the README.
@@ -37,6 +39,7 @@ First release.
 - Low-level helpers: `generateSecret`, `generateTotp`, `verifyTotp`, `otpauthUri` and `generateEncryptionKey`.
 - No runtime dependencies. ES module build with type definitions for ES module and CommonJS projects; it can also be loaded with `require()` on Node.js 20.19+.
 
-[Unreleased]: https://github.com/HassanAarish/two-factor-kit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/HassanAarish/two-factor-kit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/HassanAarish/two-factor-kit/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/HassanAarish/two-factor-kit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/HassanAarish/two-factor-kit/releases/tag/v0.1.0
