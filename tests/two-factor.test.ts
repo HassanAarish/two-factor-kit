@@ -47,6 +47,37 @@ const codeAt = (secret: string, t: ReturnType<typeof setup>) => generateTotp(sec
 const wrongCode = (secret: string, t: ReturnType<typeof setup>) =>
   String((Number(codeAt(secret, t)) + 1) % 1_000_000).padStart(6, "0");
 
+describe("cleaning up unconfirmed setups", () => {
+  const DAY = 24 * 60 * 60_000;
+
+  test("an unconfirmed setup may be deleted by the store a day after it expires", async () => {
+    const t = setup();
+    await t.twoFactor.startSetup("user-1", { accountName: "a" });
+    expect((await t.store.get("user-1"))!.deleteAfter).toBe(START + 15 * 60_000 + DAY);
+
+    // Wrong codes during setup change the record, but not when it may be deleted.
+    await t.twoFactor.confirmSetup("user-1", "000000");
+    expect((await t.store.get("user-1"))!.deleteAfter).toBe(START + 15 * 60_000 + DAY);
+  });
+
+  test("turning 2FA on keeps the record for good, also after later changes", async () => {
+    const t = setup();
+    const { backupCodes } = await enable(t);
+    expect((await t.store.get("user-1"))!.deleteAfter).toBeNull();
+    await t.twoFactor.verify("user-1", backupCodes[0]!);
+    expect((await t.store.get("user-1"))!.deleteAfter).toBeNull();
+  });
+
+  test("records stored before deleteAfter existed still work", async () => {
+    const t = setup();
+    const { secret } = await enable(t);
+    const stored = (await t.store.get("user-1"))!;
+    delete stored.deleteAfter; // as written by 0.2.0
+    await t.store.set("user-1", stored.version, { ...stored, version: stored.version + 1 });
+    expect(await t.twoFactor.verify("user-1", codeAt(secret, t))).toMatchObject({ ok: true });
+  });
+});
+
 describe("setup", () => {
   test("startSetup gives a QR link and a secret, and nothing is on yet", async () => {
     const t = setup();

@@ -66,6 +66,21 @@ describe.skipIf(!MONGO_URL)("MongoDB", () => {
 
   storeContract("MongoStore (real MongoDB)", () => new MongoStore(collection()));
   flows("MongoStore", () => new MongoStore(collection()));
+
+  test("ensureIndexes adds a TTL index; only unconfirmed setups carry the expiresAt it uses", async () => {
+    const store = new MongoStore(collection());
+    await store.ensureIndexes();
+    await store.ensureIndexes(); // safe to repeat
+    const ttl = (await collection().indexes()).find((index) => "expiresAt" in index.key);
+    expect(ttl?.expireAfterSeconds).toBe(0);
+
+    const twoFactor = new TwoFactor({ issuer: "x", encryptionKey: generateEncryptionKey(), store });
+    const user = uniqueUser();
+    const { secret } = await twoFactor.startSetup(user, { accountName: "a" });
+    expect((await collection().findOne({ _id: user as never }))?.expiresAt).toBeInstanceOf(Date);
+    await twoFactor.confirmSetup(user, generateTotp(secret.replace(/ /g, "")));
+    expect(await collection().findOne({ _id: user as never })).not.toHaveProperty("expiresAt");
+  });
 });
 
 describe.skipIf(!REDIS_URL)("Redis", () => {
@@ -87,4 +102,25 @@ describe.skipIf(!REDIS_URL)("Redis", () => {
   storeContract("RedisStore (real Redis, ioredis)", () => new RedisStore(fromIoredis(ioredis), options));
   flows("RedisStore (node-redis)", () => new RedisStore(nodeRedis, options));
   flows("RedisStore (ioredis)", () => new RedisStore(fromIoredis(ioredis), options));
+
+  for (const [name, client] of [
+    ["node-redis", () => nodeRedis],
+    ["ioredis", () => fromIoredis(ioredis)],
+  ] as const) {
+    test(`an unconfirmed setup's key expires; once 2FA is on it doesn't (${name})`, async () => {
+      const store = new RedisStore(client(), options);
+      const twoFactor = new TwoFactor({ issuer: "x", encryptionKey: generateEncryptionKey(), store });
+      const user = uniqueUser();
+      const key = `${options.prefix}${user}`;
+
+      const { secret } = await twoFactor.startSetup(user, { accountName: "a" });
+      const ttl = await nodeRedis.pTTL(key);
+      // 15 minutes of setup + 1 day before the store may delete it.
+      expect(ttl).toBeGreaterThan(24 * 60 * 60_000);
+      expect(ttl).toBeLessThanOrEqual(24 * 60 * 60_000 + 15 * 60_000);
+
+      await twoFactor.confirmSetup(user, generateTotp(secret.replace(/ /g, "")));
+      expect(await nodeRedis.pTTL(key)).toBe(-1); // exists, with no expiry
+    });
+  }
 });

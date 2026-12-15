@@ -183,9 +183,10 @@ Each store saves one small record per user. Every write is a compare-and-set on 
 
 ```ts
 const store = new MongoStore(db.collection("two_factor"));
+await store.ensureIndexes(); // once at startup; safe to repeat
 ```
 
-Works with the official `mongodb` driver and with Mongoose (`mongoose.connection.collection("two_factor")`). The user id is the document `_id`, so no extra index is needed.
+Works with the official `mongodb` driver and with Mongoose (`mongoose.connection.collection("two_factor")`). The user id is the document `_id`. `ensureIndexes()` adds a TTL index that deletes unconfirmed setups a day after they expire, so abandoned ones don't stay in the collection with their (encrypted) secret. Records of users with 2FA turned on are never deleted by it. Without the index everything still works; abandoned setups just stay.
 
 ### Redis
 
@@ -195,7 +196,7 @@ const store = new RedisStore(fromIoredis(ioredisClient)); // ioredis
 const store = new RedisStore(redisClient, { prefix: "myapp:2fa:" });
 ```
 
-Writes run as a small Lua script, so they're atomic. Use Redis with persistence (AOF or RDB): losing these records turns two-factor authentication off for your users.
+Writes run as a small Lua script, so they're atomic. Unconfirmed setups expire on their own a day after the setup expired; records of users with 2FA turned on never expire. Use Redis with persistence (AOF or RDB): losing these records turns two-factor authentication off for your users.
 
 ### Your own database
 
@@ -230,6 +231,8 @@ const postgresStore: TwoFactorStore = {
   },
 };
 ```
+
+Records may have a `deleteAfter` time (milliseconds since 1970): set on unconfirmed setups, `null` once 2FA is turned on. Your store can delete such records after that time (for example, a scheduled `DELETE … WHERE (data->>'deleteAfter')::bigint < $now`), or ignore it.
 
 ### In memory
 

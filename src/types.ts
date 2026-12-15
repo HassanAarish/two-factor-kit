@@ -24,6 +24,14 @@ export interface TwoFactorRecord {
   failedAttempts: number;
   /** While this is in the future, every code is refused. */
   lockedUntil: number | null;
+  /**
+   * When the store may delete this record on its own, or `null`/missing to keep it.
+   * Set on unconfirmed setups (a day after they expire), so abandoned ones don't stay in the
+   * database with their secret; cleared when two-factor authentication is turned on.
+   * `RedisStore` expires the key at this time, and `MongoStore` with a TTL index (see
+   * `MongoStore.ensureIndexes`). Your own store can use it the same way, or ignore it.
+   */
+  deleteAfter?: number | null;
 }
 
 /**

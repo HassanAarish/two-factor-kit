@@ -82,6 +82,7 @@ app.post("/login/2fa", async (req: Request, res: Response) => {
 
 // ---- Stores ----
 const mongoStore = new MongoStore(db.collection("two_factor"));
+await mongoStore.ensureIndexes(); // a real driver collection has createIndex
 const redis = createClient({ url: process.env.REDIS_URL });
 const nodeRedisStore = new RedisStore(redis);
 const ioredisStore = new RedisStore(fromIoredis(new Redis(process.env.REDIS_URL!)));

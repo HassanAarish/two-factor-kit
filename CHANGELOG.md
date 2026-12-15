@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Unconfirmed setups were never deleted: a user who started setup and never confirmed it left a record with an (encrypted) secret in the store for good. Records now have a `deleteAfter` time, set on unconfirmed setups to a day after the setup expires (until then `confirmSetup` still answers `setup-expired`) and cleared when 2FA is turned on.
+  - `RedisStore` makes the key expire then, in the same atomic write. Turning 2FA on removes the expiry.
+  - `MongoStore` stores an `expiresAt` date for such records. Call the new `store.ensureIndexes()` once at startup to create the TTL index that deletes them.
+  - Records written by earlier versions keep working; they just have no `deleteAfter`.
+
+### Added
+
+- `TwoFactorRecord.deleteAfter` (optional), so your own store can clean up unconfirmed setups too.
+- `MongoStore.ensureIndexes()`. `MongoCollectionLike` has an optional `createIndex`, used only by it.
+
 ## [0.2.0] - 2026-12-15
 
 ### Fixed
