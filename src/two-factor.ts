@@ -14,6 +14,8 @@ import type {
 } from "./types.js";
 
 const MINUTE = 60_000;
+/** How long after a setup expires the store may delete it (see TwoFactorRecord.deleteAfter). */
+const PENDING_CLEANUP_GRACE_MS = 24 * 60 * MINUTE;
 const ALGORITHMS: readonly TotpAlgorithm[] = ["SHA1", "SHA256", "SHA512"];
 
 /** Throws unless `value` is a whole number from `min` to `max`. */
@@ -134,6 +136,9 @@ export class TwoFactor {
         backupCodes: [],
         failedAttempts: 0,
         lockedUntil: null,
+        // An unconfirmed setup is removed by the store a day after it expires. Until then,
+        // confirmSetup can still say "setup-expired" instead of "no-setup".
+        deleteAfter: now + this.#setupTtlMs + PENDING_CLEANUP_GRACE_MS,
       };
       const details: SetupDetails = {
         secret: secret.match(/.{1,4}/g)!.join(" "),
@@ -166,7 +171,8 @@ export class TwoFactor {
       const { backupCodes, hashes } = this.#newBackupCodes(record.backupCodeSalt);
       return {
         result: { ok: true, backupCodes },
-        next: { ...check.next, status: "enabled", enabledAt: now, backupCodes: hashes },
+        // Turned on: the record is kept for good, so it no longer has a time to be deleted.
+        next: { ...check.next, status: "enabled", enabledAt: now, backupCodes: hashes, deleteAfter: null },
       };
     });
   }

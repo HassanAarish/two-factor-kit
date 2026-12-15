@@ -115,6 +115,42 @@ describe("store details", () => {
     expect([...client.values.keys()]).toEqual(["two-factor-kit:user-1", "app:2fa:user-1"]);
   });
 
+  test("RedisStore expires a record at its deleteAfter, and only then", async () => {
+    const calls: string[][] = [];
+    const client = fakeNodeRedis();
+    const evalOriginal = client.eval.bind(client);
+    client.eval = async (script, options) => {
+      calls.push(options.arguments);
+      return evalOriginal(script, options);
+    };
+    const store = new RedisStore(client);
+    await store.set("u", 0, { ...sampleRecord(1), status: "pending", deleteAfter: 1_900_000_000_000 });
+    await store.set("u", 1, { ...sampleRecord(2), deleteAfter: null });
+    await store.set("v", 0, sampleRecord(1)); // a record without deleteAfter (written by 0.2.0)
+    expect(calls.map((args) => args[2])).toEqual(["1900000000000", "", ""]);
+  });
+
+  test("MongoStore adds an expiresAt date only to records with a deleteAfter, and get() hides it", async () => {
+    const collection = fakeCollection();
+    const store = new MongoStore(collection);
+    await store.set("u", 0, { ...sampleRecord(1), status: "pending", deleteAfter: 1_900_000_000_000 });
+    expect(await collection.findOne({ _id: "u" })).toMatchObject({ expiresAt: new Date(1_900_000_000_000) });
+    expect(await store.get("u")).not.toHaveProperty("expiresAt");
+    expect((await store.get("u"))!.deleteAfter).toBe(1_900_000_000_000);
+
+    // Turned on: the replacement has no expiresAt, so the TTL index no longer applies.
+    await store.set("u", 1, { ...sampleRecord(2), deleteAfter: null });
+    expect(await collection.findOne({ _id: "u" })).not.toHaveProperty("expiresAt");
+  });
+
+  test("MongoStore.ensureIndexes creates the TTL index on expiresAt", async () => {
+    const created: unknown[][] = [];
+    const collection = { ...fakeCollection(), createIndex: async (...args: unknown[]) => void created.push(args) };
+    await new MongoStore(collection).ensureIndexes();
+    expect(created).toEqual([[{ expiresAt: 1 }, { expireAfterSeconds: 0 }]]);
+    await expect(new MongoStore(fakeCollection()).ensureIndexes()).rejects.toThrow(/createIndex/);
+  });
+
   test("stores need their client", () => {
     expect(() => new MongoStore(undefined as never)).toThrow(/needs a collection/);
     expect(() => new RedisStore(undefined as never)).toThrow(/needs a Redis client/);
