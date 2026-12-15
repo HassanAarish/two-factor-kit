@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Fixed
 
 - Unconfirmed setups were never deleted: a user who started setup and never confirmed it left a record with an (encrypted) secret in the store for good. Records now have a `deleteAfter` time, set on unconfirmed setups to a day after the setup expires (until then `confirmSetup` still answers `setup-expired`) and cleared when 2FA is turned on.
@@ -51,7 +53,8 @@ First release.
 - Low-level helpers: `generateSecret`, `generateTotp`, `verifyTotp`, `otpauthUri` and `generateEncryptionKey`.
 - No runtime dependencies. ES module build with type definitions for ES module and CommonJS projects; it can also be loaded with `require()` on Node.js 20.19+.
 
-[Unreleased]: https://github.com/HassanAarish/two-factor-kit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/HassanAarish/two-factor-kit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/HassanAarish/two-factor-kit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/HassanAarish/two-factor-kit/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/HassanAarish/two-factor-kit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/HassanAarish/two-factor-kit/releases/tag/v0.1.0
